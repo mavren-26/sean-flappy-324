@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Helicopter</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(to bottom, #70c5ce, #fff);
+      overflow: hidden;
+      font-family: sans-serif;
+    }
+
+    canvas {
+      background-color: #70c5ce;
+      border: 3px solid #333;
+      border-radius: 10px;
+    }
+
+    #score {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 28px;
+      font-weight: bold;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Score: 0</div>
+  <canvas id="gameCanvas" width="400" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let helicopterX = 50;
+    let helicopterY = 200;
+    let gravity = 0.4;
+    let lift = -7;
+    let velocity = 0;
+
+    let pipes = [];
+    let score = 0;
+    let gameOver = false;
+
+    // Add helicopter image
+    const heliImg = new Image();
+    heliImg.src = "https://cdn-icons-png.flaticon.com/512/618/618408.png"; // helicopter icon
+
+    document.addEventListener("keydown", () => {
+      if (!gameOver) velocity = lift;
+      else location.reload(); // restart on key press after game over
+    });
+
+    function drawHelicopter() {
+      ctx.drawImage(heliImg, helicopterX, helicopterY, 40, 30);
+    }
+
+    function drawPipes() {
+      pipes.forEach(pipe => {
+        ctx.fillStyle = "#228B22";
+        ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+        ctx.fillRect(pipe.x, pipe.top + pipe.gap, pipe.width, canvas.height - pipe.top - pipe.gap);
+      });
+    }
+
+    function updatePipes() {
+      pipes.forEach(pipe => {
+        pipe.x -= 2;
+      });
+
+      if (pipes.length === 0 || pipes[pipes.length - 1].x < 250) {
+        const topHeight = Math.floor(Math.random() * 200) + 50;
+        pipes.push({
+          x: canvas.width,
+          width: 50,
+          top: topHeight,
+          gap: 130
+        });
+      }
+
+      if (pipes[0].x + pipes[0].width < 0) {
+        pipes.shift();
+        score++;
+        document.getElementById("score").textContent = `Score: ${score}`;
+      }
+    }
+
+    function detectCollision() {
+      for (let pipe of pipes) {
+        if (
+          helicopterX + 40 > pipe.x &&
+          helicopterX < pipe.x + pipe.width &&
+          (helicopterY < pipe.top || helicopterY + 30 > pipe.top + pipe.gap)
+        ) {
+          gameOver = true;
+        }
+      }
+      if (helicopterY + 30 > canvas.height || helicopterY < 0) gameOver = true;
+    }
+
+    function gameLoop() {
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "30px Arial";
+        ctx.fillText("Game Over!", 110, 230);
+        ctx.font = "20px Arial";
+        ctx.fillText("Press any key to restart", 95, 270);
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      velocity += gravity;
+      helicopterY += velocity;
+
+      updatePipes();
+      drawPipes();
+      drawHelicopter();
+      detectCollision();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
